@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BÀI 15: GIỚI HẠN CỦA DÃY SỐ (TƯƠNG TÁC ĐẦY ĐỦ)</title>
+
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], processEscapes: true },
+            svg: { fontCache: 'global' },
+            startup: { typeset: true }
+        };
+    </script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --primary: #0056b3; --secondary: #eef2f5; --text: #333;
+            --correct: #d4edda; --correct-border: #c3e6cb;
+            --incorrect: #f8d7da; --incorrect-border: #f5c6cb;
+            --graph-blue: #0056b3; --graph-red: #dc3545; --font-size: 14pt;
+            --illu-size: 300px;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; font-size: var(--font-size); line-height: 1.6; color: var(--text); max-width: 1020px; margin: 0 auto; padding: 10px 20px; background-color: #f4f7f6; transition: max-width 0.3s ease, font-size 0.2s ease; overflow-x: hidden; }
+        h1, h2, h3, h4 { color: var(--primary); margin-top: 0; }
+        .box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; width: 100%; }
+        .theory-box { border-left: 5px solid var(--primary); }
+        .theory-section { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; border-bottom: 1px dashed #ccc; padding-bottom: 24px; }
+        .theory-section:last-child { border-bottom: none; }
+        .theory-content { flex: 1 1 52%; min-width: 280px; padding-right: 18px; }
+        .theory-illu { flex: 0 0 var(--illu-size); width: var(--illu-size); text-align: center; background: #fafbfc; border-radius: 10px; padding: 10px; border: 1px solid #d0d7de; transition: all 0.3s ease; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05); position: sticky; top: 68px; }
+        .theory-illu canvas { width: 100%; height: auto; aspect-ratio: 1 / 1; cursor: grab; border-radius: 6px; background: #ffffff; border: 1px solid #eee; touch-action: none; }
+        .theory-illu canvas:active { cursor: grabbing; }
+        .theory-illu span { display: block; font-size: 0.8em; color: #333; font-style: italic; margin-top: 6px; font-weight: 500; }
+        .mini-3d-bar { display: flex; justify-content: center; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+        .mini-btn { background: #e9ecef; color: #333; border: 1px solid #ced4da; padding: 4px 7px; font-size: 0.72em; border-radius: 4px; cursor: pointer; font-weight: 600; transition: 0.15s; }
+        .mini-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); transform: none; }
+        .mini-btn.active { background: #28a745; color: white; border-color: #28a745; }
+        .mini-btn.fig-select { background: #eef5ff; color: #0056b3; border-color: #9ec5fe; }
+        .mini-btn.fig-select.selected { background: #0056b3; color: #fff; border-color: #004085; }
+
+        /* KHUNG MÔ PHỎNG TƯƠNG TÁC TRUNG TÂM */
+        .sim3d-wrapper { background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%); border: 2px solid var(--primary); border-radius: 10px; padding: 15px; margin: 15px 0 25px 0; }
+        .sim3d-grid { display: flex; flex-wrap: wrap; gap: 15px; align-items: stretch; }
+        .sim3d-stage { flex: 1 1 420px; background: #fff; border-radius: 8px; border: 1px solid #ccd6e0; padding: 10px; text-align: center; position: relative; }
+        .sim3d-stage canvas { width: 100%; max-width: 500px; height: auto; aspect-ratio: 4 / 3; cursor: grab; touch-action: none; }
+        .sim3d-stage canvas:active { cursor: grabbing; }
+        .sim3d-controls { flex: 1 1 280px; background: #fff; border-radius: 8px; border: 1px solid #ccd6e0; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.88em; }
+        .mode-btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 10px; }
+        .mode-btn { padding: 6px 8px; font-size: 0.8em; background: #eef2f5; color: #222; border: 1px solid #ced4da; border-radius: 5px; cursor: pointer; text-align: left; font-weight: bold; transition: 0.2s; }
+        .mode-btn:hover { background: #dce4ec; transform: none; }
+        .mode-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .view-btn-group { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+        .view-btn { flex: 1 1 45%; padding: 5px 8px; font-size: 0.82em; background: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .view-btn:hover { background: #003d82; }
+        .view-btn.toggle-rot { background: #6c757d; flex: 1 1 100%; font-size: 0.9em; }
+        .view-btn.toggle-rot.running { background: #28a745; }
+        .legend-bar { display: flex; justify-content: center; gap: 15px; font-size: 0.82em; color: #444; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e0e0e0; flex-wrap: wrap; }
+
+        .control-panel { background: var(--secondary); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; position: sticky; top: 0; z-index: 9999; box-shadow: 0 6px 10px rgba(0,0,0,0.15); border: 2px solid var(--primary); padding: 8px 10px !important; font-size: 0.85em; }
+        .control-panel label { font-weight: bold; white-space: nowrap; }
+        .control-panel input { width: 45px; padding: 3px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-size: inherit; }
+        .control-panel button { padding: 5px 10px; font-size: inherit; }
+        button { background-color: var(--primary); color: white; border: none; padding: 10px 18px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: background 0.3s; font-size: inherit; }
+        button:hover { background-color: #004494; transform: translateY(-1px); }
+        button.submit-btn { background-color: #28a745; font-size: 1.1em; padding: 12px 25px; margin-top: 15px; width: 100%; }
+        button.submit-btn:hover { background-color: #218838; }
+        .font-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin-right: 5px; border-right: 2px solid #ccc; padding-right: 10px; }
+        button.font-btn { background-color: #6c757d; padding: 4px 8px; }
+        button.font-btn:hover { background-color: #5a6268; }
+        .scroll-area { padding: 5px; }
+        .table-responsive { width: 100%; overflow-x: auto; margin: 10px 0; display: block; -webkit-overflow-scrolling: touch; }
+        .question { margin-top: 15px; padding: 15px; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .options { list-style-type: none; padding-left: 0; margin-top: 10px; }
+        .options li { padding: 8px; margin-bottom: 5px; border-radius: 4px; border: 1px solid transparent; transition: 0.2s; }
+        .options label { cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; }
+        input[type="radio"] { width: 1.5em; height: 1.5em; cursor: pointer; accent-color: var(--primary); flex-shrink: 0; }
+        .tf-table { width: 100%; border-collapse: collapse; min-width: 500px; text-align: center; }
+        .tf-table th, .tf-table td { border: 1px solid #ddd; padding: 10px; vertical-align: middle; }
+        .tf-table td:first-child { text-align: left; }
+        .short-ans-input { padding: 6px; width: 120px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-weight: bold; font-size: inherit; }
+        .is-correct { background-color: var(--correct) !important; border-color: var(--correct-border) !important; }
+        .is-incorrect { background-color: var(--incorrect) !important; border-color: #f5c6cb !important; }
+        .feedback { font-weight: bold; margin-left: 10px; font-size: 0.9em; }
+        .feedback.text-correct { color: #155724; }
+        .feedback.text-incorrect { color: #721c24; }
+        .advice-box { margin-top: 20px; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 1.1em; display: none; }
+        .tip-box { padding: 12px 15px; margin: 12px 0; border-radius: 6px; border-left: 5px solid; font-size: 0.95em; }
+        .tip-yellow { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        .tip-green { background: #d4edda; border-color: #28a745; color: #155724; }
+        .tip-blue { background: #e7f3fe; border-color: #0056b3; color: #004085; }
+        .tip-red { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        .tip-title { font-weight: bold; text-transform: uppercase; margin-bottom: 5px; display: block; }
+        ul.theory-list { margin: 5px 0 10px 20px; padding: 0; }
+        ul.theory-list li { margin-bottom: 6px; }
+        @media (max-width: 900px) {
+            .control-panel { flex-direction: row; gap: 6px; padding: 6px !important; }
+            .font-controls { border-right: none; border-bottom: 1px solid #ccc; padding-bottom: 6px; margin-bottom: 2px; width: 100%; justify-content: center; margin-right: 0; }
+            .box { padding: 10px; }
+            body { padding: 2px; }
+            .theory-illu { flex: 1 1 100%; max-width: var(--illu-size); margin: 15px auto 0 auto; position: static; }
+            .theory-content { padding-right: 0; min-width: 100%; }
+            .tf-table { min-width: 100%; font-size: 0.9em; }
+            .question { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="box control-panel">
+        <div class="font-controls">
+            <button class="font-btn" onclick="toggleFullScreen()" title="Bật/Tắt chế độ Toàn Màn Hình (F11)">📺 Toàn màn hình</button>
+            <button class="font-btn" onclick="toggleWidth()" title="Phóng to/Thu nhỏ khung viền trang web">↔️ Đổi khung</button>
+            <span style="margin: 0 5px; color: #ccc;">|</span>
+            <label>Cỡ chữ:</label>
+            <button class="font-btn" onclick="changeFontSize(-2)">A-</button>
+            <span id="font-size-display" style="font-weight: bold; width: 40px; text-align: center;">14pt</span>
+            <button class="font-btn" onclick="changeFontSize(2)">A+</button>
+            <span style="margin: 0 5px; color: #ccc;">|</span>
+            <label>Cỡ hình:</label>
+            <button class="font-btn" onclick="changeIlluSize(-30)">-</button>
+            <span id="illu-size-display" style="font-weight: bold; width: 48px; text-align: center;">300px</span>
+            <button class="font-btn" onclick="changeIlluSize(30)">+</button>
+        </div>
+        <label>Dạng 1 (4 PA): <input type="number" id="numType1" value="5" min="0" max="15"></label>
+        <label>Dạng 2 (Đ/S): <input type="number" id="numType2" value="3" min="0" max="15"></label>
+        <label>Dạng 3 (Ngắn): <input type="number" id="numType3" value="3" min="0" max="15"></label>
+        <button onclick="generateTest()">TẠO ĐỀ NGẪU NHIÊN SIÊU ĐA DẠNG</button>
+    </div>
+
+    <div class="box theory-box">
+        <div style="font-size: 0.9em; font-weight: bold; color: #555; text-transform: uppercase;">CHƯƠNG V: GIỚI HẠN. HÀM SỐ LIÊN TỤC</div>
+        <h1 style="margin-bottom: 5px;">BÀI 15: GIỚI HẠN CỦA DÃY SỐ</h1>
+        <div style="text-align: right; font-style: italic; color: var(--primary); font-weight: bold; border-bottom: 1px dashed #ccc; padding-bottom: 15px; margin-bottom: 15px;">
+            Môn Toán Lớp 11 - Sách Kết nối tri thức với cuộc sống
+        </div>
+
+        <!-- ================= PHÒNG THÍ NGHIỆM TƯƠNG TÁC TRUNG TÂM ================= -->
+        <div class="sim3d-wrapper">
+            <h3 style="margin-bottom: 6px; text-align: center; color: #004085;">📈 BẢNG ĐIỀU KHIỂN TƯƠNG TÁC CÁC HÌNH VẼ BÀI 15 SGK</h3>
+            <p style="text-align: center; font-size: 0.86em; color: #555; margin-top: 0; margin-bottom: 10px;">
+                <i>💡 Thay đổi số bước $n$ hoặc bấm nút chế độ để quan sát sự hội tụ, cấp số nhân lùi vô hạn và đường gấp khúc!</i>
+            </p>
+            <div class="sim3d-grid">
+                <div class="sim3d-stage">
+                    <canvas id="main3DCanvas" width="520" height="390"></canvas>
+                    <div id="main3DCaption" style="font-weight: bold; color: var(--primary); font-size: 0.92em; margin-top: 4px;">
+                        Hình 5.1: Nghịch lí Zeno — Achilles đuổi rùa trên trục số
+                    </div>
+                    <div class="legend-bar">
+                        <span><b style="color:#0056b3;">●</b> Số hạng / Vị trí</span>
+                        <span><b style="color:#dc3545;">┄┄</b> Giới hạn / Mục tiêu</span>
+                        <span><b style="color:#e67e22;">■</b> Phần chia / Độ dài</span>
+                    </div>
+                </div>
+                <div class="sim3d-controls">
+                    <div>
+                        <div style="font-weight: bold; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 4px; margin-bottom: 6px;">
+                            📊 Chọn mô hình (Theo SGK):
+                        </div>
+                        <div class="mode-btn-group">
+                            <button class="mode-btn active" id="modeBtn0" onclick="setMainMode(0)">H.5.1: Nghịch lí Zeno</button>
+                            <button class="mode-btn" id="modeBtn1" onclick="setMainMode(1)">HĐ1: $u_n = \frac{(-1)^n}{n} \to 0$</button>
+                            <button class="mode-btn" id="modeBtn2" onclick="setMainMode(2)">H.5.2: Chia hình vuông</button>
+                            <button class="mode-btn" id="modeBtn3" onclick="setMainMode(3)">VD4: Tổng CSN lùi vô hạn</button>
+                            <button class="mode-btn" id="modeBtn4" onclick="setMainMode(4)">H.5.3: Đường gấp khúc</button>
+                            <button class="mode-btn" id="modeBtn5" onclick="setMainMode(5)">Tỉ lệ vàng $r = \frac{1+\sqrt{5}}{2}$</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div style="font-weight: bold; color: var(--primary); font-size: 0.88em;">🎛️ Điều khiển mô phỏng:</div>
+                        <div style="margin: 6px 0; font-size: 0.85em;">
+                            <label>Số bước $n$: <b id="stepValLabel">8</b></label>
+                            <input type="range" id="stepSlider" min="1" max="15" value="8" style="width:100%;" oninput="updateStepSlider(this.value)">
+                        </div>
+                        <div class="view-btn-group">
+                            <button class="view-btn toggle-rot" id="btnMainAutoRot" onclick="toggleMainAutoRotate()">▶️ Tự chạy $n \to 15$</button>
+                            <button class="view-btn" onclick="setMainStep(1)">Bước $n = 1$</button>
+                            <button class="view-btn" onclick="setMainStep(6)">Bước $n = 6$</button>
+                            <button class="view-btn" onclick="setMainStep(12)">Bước $n = 12$</button>
+                            <button class="view-btn" onclick="resetMainStandardView()">📐 Đặt lại</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PHẦN 1: GIỚI HẠN HỮU HẠN CỦA DÃY SỐ ================= -->
+        <div class="theory-section">
+            <div class="theory-content">
+                <h3>1. Giới hạn hữu hạn của dãy số</h3>
+                <p><b>a) Dãy số có giới hạn là $0$:</b> Ta nói dãy số $(u_n)$ có giới hạn là $0$ khi $n$ dần tới dương vô cực, nếu $|u_n|$ có thể nhỏ hơn một số dương bé tùy ý, kể từ một số hạng nào đó trở đi. Kí hiệu $\lim_{n \to +\infty} u_n = 0$ hay $u_n \to 0$ khi $n \to +\infty$.</p>
+
+                <div class="tip-box tip-yellow">
+                    <span class="tip-title">⚠️ Chú ý các giới hạn cơ bản (tiến tới $0$):</span>
+                    <ul class="theory-list" style="margin-bottom: 0;">
+                        <li>$\lim_{n \to +\infty} \dfrac{1}{n^k} = 0$ với $k$ là số nguyên dương.</li>
+                        <li>$\lim_{n \to +\infty} q^n = 0$ nếu $|q| < 1$.</li>
+                        <li>Nếu $|u_n| \le v_n$ với mọi $n \ge 1$ và $\lim_{n \to +\infty} v_n = 0$ thì $\lim_{n \to +\infty} u_n = 0$.</li>
+                    </ul>
+                </div>
+
+                <p><b>b) Dãy số có giới hạn hữu hạn:</b> Ta nói dãy số $(u_n)$ có giới hạn là số thực $a$ khi $n$ dần tới dương vô cực nếu $\lim_{n \to +\infty} (u_n - a) = 0$. Kí hiệu $\lim_{n \to +\infty} u_n = a$ hay $u_n \to a$ khi $n \to +\infty$.</p>
+                <p><b>• Chú ý:</b> Nếu $u_n = c$ ($c$ là hằng số) thì $\lim_{n \to +\infty} u_n = c$.</p>
+                <p><b>• Ví dụ 2:</b> Xét $u_n = \dfrac{2n+1}{n}$. Ta có $u_n - 2 = \dfrac{1}{n} \to 0$ khi $n \to +\infty$, do đó $\lim_{n \to +\infty} u_n = 2$.</p>
+            </div>
+            <div class="theory-illu">
+                <canvas id="canvasSec0" width="300" height="300"></canvas>
+                <div class="mini-3d-bar">
+                    <button class="mini-btn fig-select selected" id="sub0_0" onclick="setMiniSub(0, 0)">HĐ1: $\frac{(-1)^n}{n}$</button>
+                    <button class="mini-btn fig-select" id="sub0_1" onclick="setMiniSub(0, 1)">VD1: $\frac{1}{n^2}$</button>
+                    <button class="mini-btn" id="btnRot0" onclick="toggleMiniRot(0, 'btnRot0')">▶️ Tự chạy</button>
+                    <button class="mini-btn" onclick="resetMiniView(0)">📐 Chuẩn</button>
+                </div>
+                <span id="capSec0">HĐ1: $u_n = \frac{(-1)^n}{n}$ dao động quanh $0$ và tiến về $0$</span>
+            </div>
+        </div>
+
+        <!-- ================= PHẦN 2: ĐỊNH LÍ VỀ GIỚI HẠN HỮU HẠN & TỔNG CSN LÙI VÔ HẠN ================= -->
+        <div class="theory-section">
+            <div class="theory-content">
+                <h3>2. Định lí về giới hạn hữu hạn &amp; 3. Tổng của cấp số nhân lùi vô hạn</h3>
+                <div class="tip-box tip-green">
+                    <span class="tip-title">📌 Quy tắc tính giới hạn hữu hạn:</span>
+                    Cho $\lim_{n \to +\infty} u_n = a$ và $\lim_{n \to +\infty} v_n = b$:
+                    <ul class="theory-list" style="margin-bottom: 0;">
+                        <li>$\lim_{n \to +\infty} (u_n + v_n) = a + b$; $\quad \lim_{n \to +\infty} (u_n - v_n) = a - b$.</li>
+                        <li>$\lim_{n \to +\infty} (u_n \cdot v_n) = a \cdot b$; $\quad \lim_{n \to +\infty} \dfrac{u_n}{v_n} = \dfrac{a}{b}$ (nếu $b \ne 0$).</li>
+                        <li>Nếu $u_n \ge 0$ với mọi $n$ và $\lim_{n \to +\infty} u_n = a$ thì $a \ge 0$ và $\lim_{n \to +\infty} \sqrt{u_n} = \sqrt{a}$.</li>
+                    </ul>
+                </div>
+
+                <div class="tip-box tip-blue">
+                    <span class="tip-title">📐 Cấp số nhân lùi vô hạn ($|q| < 1$):</span>
+                    Cấp số nhân vô hạn $(u_n)$ có công bội $q$ thỏa mãn $|q| < 1$ được gọi là <b>cấp số nhân lùi vô hạn</b>. Tổng của nó là:
+                    <div style="text-align:center; font-size:1.05em; margin: 6px 0;">
+                        $S = u_1 + u_2 + \dots + u_n + \dots = \dfrac{u_1}{1 - q} \quad (|q| < 1)$
+                    </div>
+                </div>
+
+                <p><b>• Ví dụ 4 &amp; 5:</b> $1 - \dfrac{1}{2} + \dfrac{1}{4} - \dfrac{1}{8} + \dots = \dfrac{1}{1 - (-\frac{1}{2})} = \dfrac{2}{3}$; $\quad 2,222\dots = 2 + \dfrac{0,2}{1 - 0,1} = \dfrac{20}{9}$.</p>
+            </div>
+            <div class="theory-illu">
+                <canvas id="canvasSec1" width="300" height="300"></canvas>
+                <div class="mini-3d-bar">
+                    <button class="mini-btn fig-select selected" id="sub1_0" onclick="setMiniSub(1, 0)">Hình 5.2</button>
+                    <button class="mini-btn fig-select" id="sub1_1" onclick="setMiniSub(1, 1)">Ví dụ 4</button>
+                    <button class="mini-btn" id="btnRot1" onclick="toggleMiniRot(1, 'btnRot1')">▶️ Tự chạy</button>
+                    <button class="mini-btn" onclick="resetMiniView(1)">📐 Chuẩn</button>
+                </div>
+                <span id="capSec1">Hình 5.2: Chia hình vuông lặp lại theo cấp số nhân lùi vô hạn</span>
+            </div>
+        </div>
+
+        <!-- ================= PHẦN 4: GIỚI HẠN VÔ CỰC CỦA DÃY SỐ ================= -->
+        <div class="theory-section">
+            <div class="theory-content">
+                <h3>4. Giới hạn vô cực của dãy số</h3>
+                <p><b>Khái niệm:</b></p>
+                <ul class="theory-list">
+                    <li>$\lim_{n \to +\infty} u_n = +\infty$ (hay $u_n \to +\infty$) nếu $u_n$ có thể lớn hơn một số dương bất kì kể từ một số hạng nào đó trở đi.</li>
+                    <li>$\lim_{n \to +\infty} u_n = -\infty$ nếu $\lim_{n \to +\infty} (-u_n) = +\infty$.</li>
+                    <li>Các giới hạn cơ bản: $\lim_{n \to +\infty} n^k = +\infty$ ($k \in \mathbb{N}^*$) và $\lim_{n \to +\infty} q^n = +\infty$ nếu $q > 1$.</li>
+                </ul>
+
+                <div class="tip-box tip-red">
+                    <span class="tip-title">⚡ Quy tắc xét giới hạn vô cực:</span>
+                    <ul class="theory-list" style="margin-bottom: 0;">
+                        <li>Nếu $\lim u_n = a$ và $\lim v_n = +\infty$ (hoặc $-\infty$) thì $\lim \dfrac{u_n}{v_n} = 0$.</li>
+                        <li>Nếu $\lim u_n = a > 0$, $\lim v_n = 0$ và $v_n > 0$ với mọi $n$ thì $\lim \dfrac{u_n}{v_n} = +\infty$.</li>
+                        <li>Nếu $\lim u_n = +\infty$ và $\lim v_n = a > 0$ thì $\lim (u_n v_n) = +\infty$.</li>
+                    </ul>
+                </div>
+
+                <p><b>• Em có biết:</b> Dãy Fibonacci $u_1 = u_2 = 1$, $u_n = u_{n-1} + u_{n-2}$ có tỉ số liên tiếp $v_n = \dfrac{u_n}{u_{n-1}}$ hội tụ về <b>tỉ lệ vàng</b> $r = \dfrac{1 + \sqrt{5}}{2} \approx 1,618$.</p>
+            </div>
+            <div class="theory-illu">
+                <canvas id="canvasSec2" width="300" height="300"></canvas>
+                <div class="mini-3d-bar">
+                    <button class="mini-btn fig-select selected" id="sub2_0" onclick="setMiniSub(2, 0)">Hình 5.3</button>
+                    <button class="mini-btn fig-select" id="sub2_1" onclick="setMiniSub(2, 1)">Fibonacci</button>
+                    <button class="mini-btn" id="btnRot2" onclick="toggleMiniRot(2, 'btnRot2')">▶️ Tự chạy</button>
+                    <button class="mini-btn" onclick="resetMiniView(2)">📐 Chuẩn</button>
+                </div>
+                <span id="capSec2">Hình 5.3: Đường gấp khúc vô hạn $AA_1A_2A_3\dots$</span>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="output" class="box" style="display: none;">
+        <h2 style="text-align: center; margin-bottom: 15px;">ĐỀ KIỂM TRA ĐÁNH GIÁ NĂNG LỰC - BÀI 15</h2>
+        <div class="scroll-area" id="test-content"></div>
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="submit-btn" onclick="checkAnswers()" id="submitBtn" style="display:none;">NỘP BÀI &amp; CHẤM ĐIỂM</button>
+        </div>
+        <h3 id="score-display" style="text-align: center; color: #0056b3; margin-top: 15px;"></h3>
+        <div id="advice-display" class="advice-box"></div>
+    </div>
+
+    <script>
+        // ================= HỆ THỐNG ĐỒ HỌA TƯƠNG TÁC (Dành riêng cho Bài 15) =================
+        function renderSGKFigure15(ctx, figId, nSteps, w, h) {
+            ctx.save();
+            ctx.clearRect(0, 0, w, h);
+            let n = Math.max(1, Math.min(15, nSteps));
+
+            if (figId === '5.1') {
+                // Nghịch lí Zeno: Achilles và Rùa trên trục số
+                let pad = 35, yLine = h * 0.52, xStart = pad, xEnd = w - pad;
+                let span = xEnd - xStart;
+
+                ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(xStart, yLine); ctx.lineTo(xEnd, yLine); ctx.stroke();
+
+                // Vị trí hội tụ lý thuyết (v = 100, v_r = 1, a = 100 => gặp nhau sau 100/99 giờ tại 100/0.99 = 101.01)
+                // Biểu diễn trực quan tiến trình A_k tiến tới điểm gặp nhau
+                let maxShow = Math.min(n, 6);
+                let posA = 0, posR = 0.45;
+                for (let k = 1; k <= maxShow; k++) {
+                    let prevA = posA;
+                    posA = posR;
+                    posR = posR + (posR - prevA) * 0.35;
+
+                    let xA = xStart + Math.min(0.92, posA) * span;
+                    let xR = xStart + Math.min(0.96, posR) * span;
+
+                    ctx.beginPath(); ctx.fillStyle = "#0056b3"; ctx.arc(xA, yLine - 18, 4.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.font = "bold 11px 'Segoe UI'"; ctx.fillText("A" + k, xA - 7, yLine - 26);
+
+                    ctx.beginPath(); ctx.fillStyle = "#dc3545"; ctx.arc(xR, yLine + 18, 4, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillText("R" + k, xR - 7, yLine + 32);
+                }
+
+                let xMeet = xStart + 0.94 * span;
+                ctx.setLineDash([4, 4]); ctx.strokeStyle = "#28a745";
+                ctx.beginPath(); ctx.moveTo(xMeet, 35); ctx.lineTo(xMeet, h - 35); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = "#155724"; ctx.font = "bold 12px 'Segoe UI'";
+                ctx.fillText("Giới hạn gặp nhau", xMeet - 48, 26);
+            }
+            else if (figId === 'hd1') {
+                // Biểu diễn u_n = (-1)^n / n trên trục số quanh 0
+                let cx = w / 2, cy = h / 2, scale = w * 0.38;
+                ctx.strokeStyle = "#333"; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(25, cy); ctx.lineTo(w - 25, cy); ctx.stroke();
+
+                // Vạch -1, 0, 1
+                [-1, 0, 1].forEach(val => {
+                    let px = cx + val * scale;
+                    ctx.beginPath(); ctx.moveTo(px, cy - 8); ctx.lineTo(px, cy + 8); ctx.stroke();
+                    ctx.fillStyle = "#111"; ctx.font = "bold 12px 'Segoe UI'";
+                    ctx.fillText(String(val), px - 4, cy + 24);
+                });
+
+                for (let k = 1; k <= n; k++) {
+                    let val = Math.pow(-1, k) / k;
+                    let px = cx + val * scale;
+                    let py = cy - (k <= 6 ? k * 14 : 84);
+                    ctx.strokeStyle = "#adb5bd"; ctx.setLineDash([2, 2]);
+                    ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.beginPath();
+                    ctx.fillStyle = val >= 0 ? "#0056b3" : "#dc3545";
+                    ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+                    if (k <= 5) {
+                        ctx.font = "bold 10px 'Segoe UI'";
+                        ctx.fillText("u" + k, px + 5, py + 3);
+                    }
+                }
+                ctx.fillStyle = "#0056b3"; ctx.font = "bold 12px 'Segoe UI'";
+                ctx.fillText("lim u_n = 0 (n = " + n + ")", 25, 30);
+            }
+            else if (figId === 'vd1') {
+                // Biểu diễn u_n = 1 / n^2 tiến dần về 0
+                let padL = 40, padR = 25, padT = 35, padB = 40;
+                let plotW = w - padL - padR, plotH = h - padT - padB;
+                ctx.strokeStyle = "#555"; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH); ctx.stroke();
+
+                ctx.beginPath(); ctx.strokeStyle = "#0056b3"; ctx.lineWidth = 2;
+                for (let k = 1; k <= n; k++) {
+                    let px = padL + ((k - 1) / Math.max(1, n - 1)) * plotW;
+                    let py = padT + plotH - (1 / (k * k)) * plotH;
+                    if (k === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+
+                for (let k = 1; k <= n; k++) {
+                    let px = padL + ((k - 1) / Math.max(1, n - 1)) * plotW;
+                    let py = padT + plotH - (1 / (k * k)) * plotH;
+                    ctx.beginPath(); ctx.fillStyle = "#dc3545"; ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.fillStyle = "#111"; ctx.font = "bold 12px 'Segoe UI'";
+                ctx.fillText("u_n = 1/n^2 tại n = " + n + ": u_" + n + " = " + (1/(n*n)).toFixed(4), padL, 22);
+            }
+            else if (figId === '5.2') {
+                // Hình 5.2: Chia hình vuông cạnh 1, tô màu góc dưới trái rồi lặp lại góc trên phải
+                let size = Math.min(w, h) * 0.66;
+                let ox = (w - size) / 2, oy = (h - size) / 2 + 8;
+
+                ctx.strokeStyle = "#333"; ctx.lineWidth = 2;
+                ctx.strokeRect(ox, oy, size, size);
+
+                let curX = ox, curY = oy, curS = size, sumLen = 0;
+                let steps = Math.min(n, 7);
+                for (let k = 1; k <= steps; k++) {
+                    let half = curS / 2;
+                    sumLen += 1 / Math.pow(2, k);
+
+                    // Đường chia đôi ngang và dọc
+                    ctx.strokeStyle = "#6c757d"; ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(curX, curY + half); ctx.lineTo(curX + curS, curY + half);
+                    ctx.moveTo(curX + half, curY); ctx.lineTo(curX + half, curY + curS);
+                    ctx.stroke();
+
+                    // Tô màu góc dưới bên trái
+                    ctx.fillStyle = "rgba(255, 193, 7, 0.75)";
+                    ctx.fillRect(curX + 1, curY + half + 1, half - 2, half - 2);
+
+                    // Chuyển sang góc trên bên phải
+                    curX = curX + half;
+                    curY = curY;
+                    curS = half;
+                }
+                ctx.fillStyle = "#0056b3"; ctx.font = "bold 12px 'Segoe UI'";
+                ctx.fillText("Tổng cạnh tô màu S_" + steps + " ≈ " + sumLen.toFixed(4) + " → 1", ox, oy - 10);
+            }
+            else if (figId === 'vd4') {
+                // Tổng cấp số nhân lùi vô hạn: S_n = u_1*(1 - q^n)/(1 - q) với u1 = 1, q = -1/2 -> S = 2/3
+                let u1 = 1, q = -0.5, limitS = u1 / (1 - q);
+                let padL = 45, padR = 20, padT = 35, padB = 38;
+                let plotW = w - padL - padR, plotH = h - padT - padB;
+
+                ctx.strokeStyle = "#555"; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH); ctx.stroke();
+
+                // Đường giới hạn S = 2/3
+                let yLim = padT + plotH * (1 - limitS / 1.2);
+                ctx.setLineDash([5, 4]); ctx.strokeStyle = "#dc3545"; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(padL, yLim); ctx.lineTo(padL + plotW, yLim); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = "#dc3545"; ctx.font = "bold 11px 'Segoe UI'";
+                ctx.fillText("S = 2/3 ≈ 0.667", padL + plotW - 85, yLim - 6);
+
+                let sCur = 0;
+                ctx.beginPath(); ctx.strokeStyle = "#0056b3"; ctx.lineWidth = 2;
+                for (let k = 1; k <= n; k++) {
+                    sCur = u1 * (1 - Math.pow(q, k)) / (1 - q);
+                    let px = padL + ((k - 1) / Math.max(1, n - 1)) * plotW;
+                    let py = padT + plotH * (1 - sCur / 1.2);
+                    if (k === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+
+                for (let k = 1; k <= n; k++) {
+                    sCur = u1 * (1 - Math.pow(q, k)) / (1 - q);
+                    let px = padL + ((k - 1) / Math.max(1, n - 1)) * plotW;
+                    let py = padT + plotH * (1 - sCur / 1.2);
+                    ctx.beginPath(); ctx.fillStyle = "#0056b3"; ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.fillStyle = "#111"; ctx.font = "bold 12px 'Segoe UI'";
+                ctx.fillText("S_" + n + " = " + sCur.toFixed(4), padL, 22);
+            }
+            else if (figId === '5.3') {
+                // Hình 5.3: Tam giác ABC vuông tại A, đường gấp khúc AA1A2A3...
+                let ax = 55, ay = h - 50, bx = 55, by = 55, cx = w - 40, cy = h - 50;
+                ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ax, ay); ctx.lineTo(cx, cy); ctx.closePath(); ctx.stroke();
+
+                // Cạnh huyền BC: vector từ B(bx, by) đến C(cx, cy)
+                let vx = cx - bx, vy = cy - by;
+                let lenBC2 = vx * vx + vy * vy;
+
+                // Chiếu vuông góc điểm P lên đoạn BC
+                function projBC(px, py) {
+                    let t = ((px - bx) * vx + (py - by) * vy) / lenBC2;
+                    return { x: bx + t * vx, y: by + t * vy };
+                }
+                // Chiếu vuông góc điểm P lên cạnh AC (nằm ngang trên ay)
+                function projAC(px, py) {
+                    return { x: Math.min(cx, Math.max(ax, px)), y: ay };
+                }
+
+                let curX = ax, curY = ay;
+                let pts = [{ x: curX, y: curY }];
+                let steps = Math.min(n, 10);
+                for (let k = 1; k <= steps; k++) {
+                    let nextPt = (k % 2 === 1) ? projBC(curX, curY) : projAC(curX, curY);
+                    pts.push(nextPt);
+                    curX = nextPt.x; curY = nextPt.y;
+                }
+
+                ctx.strokeStyle = "#dc3545"; ctx.lineWidth = 2;
+                ctx.beginPath();
+                pts.forEach((p, idx) => { if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+                ctx.stroke();
+
+                ctx.fillStyle = "#111"; ctx.font = "bold 12px 'Segoe UI'";
+                ctx.fillText("A", ax - 14, ay + 6);
+                ctx.fillText("B", bx - 14, by + 4);
+                ctx.fillText("C", cx + 6, cy + 6);
+                ctx.fillStyle = "#dc3545";
+                ctx.fillText("Đường gấp khúc (" + steps + " đoạn)", 85, 26);
+            }
+            else if (figId === 'fib') {
+                // Tỉ lệ vàng từ dãy Fibonacci
+                let fib = [1, 1];
+                for (let i = 2; i < Math.max(3, n + 2); i++) fib.push(fib[i - 1] + fib[i - 2]);
+                let last = fib.length - 1;
+                let ratio = fib[last] / fib[last - 1];
+                let golden = (1 + Math.sqrt(5)) / 2;
+
+                let padL = 45, padR = 20, padT = 35, padB = 38;
+                let plotW = w - padL - padR, plotH = h - padT - padB;
+                ctx.strokeStyle = "#555"; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH); ctx.stroke();
+
+                let yGold = padT + plotH * (1 - (golden - 0.8) / 1.2);
+                ctx.setLineDash([5, 4]); ctx.strokeStyle = "#e67e22"; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(padL, yGold); ctx.lineTo(padL + plotW, yGold); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = "#e67e22"; ctx.font = "bold 11px 'Segoe UI'";
+                ctx.fillText("Tỉ lệ vàng ≈ 1.6180", padL + plotW - 105, yGold - 6);
+
+                ctx.beginPath(); ctx.strokeStyle = "#0056b3"; ctx.lineWidth = 2;
+                for (let k = 1; k < fib.length; k++) {
+                    let r = fib[k] / fib[k - 1];
+                    let px = padL + ((k - 1) / Math.max(1, fib.length - 2)) * plotW;
+                    let py = padT + plotH * (1 - (r - 0.8) / 1.2);
+                    if (k === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+
+                ctx.fillStyle = "#111"; ctx.font = "bold 12px 'Segoe UI'";
+                ctx.fillText("u_" + (last + 1) + "/u_" + last + " = " + fib[last] + "/" + fib[last - 1] + " ≈ " + ratio.toFixed(4), padL, 22);
+            }
+            ctx.restore();
+        }
+
+        // --- CẤU HÌNH MAIN & MINI SIMS ---
+        const mainFigList = [
+            { fig: '5.1', steps: 6, cap: "Hình 5.1: Nghịch lí Zeno — Achilles đuổi rùa trên trục số" },
+            { fig: 'hd1', steps: 8, cap: "HĐ1: Dãy số $u_n = \\frac{(-1)^n}{n}$ có giới hạn $0$ khi $n \\to +\\infty$" },
+            { fig: '5.2', steps: 5, cap: "Hình 5.2 (HĐ4): Chia hình vuông lặp lại — cấp số nhân lùi vô hạn" },
+            { fig: 'vd4', steps: 8, cap: "Ví dụ 4: Tổng cấp số nhân lùi vô hạn $S = \\frac{1}{1 - (-1/2)} = \\frac{2}{3}$" },
+            { fig: '5.3', steps: 7, cap: "Hình 5.3 (Bài 5.6): Đường gấp khúc vô hạn $AA_1A_2A_3\\dots$" },
+            { fig: 'fib', steps: 7, cap: "Em có biết: Tỉ số dãy Fibonacci $\\frac{u_{n+1}}{u_n} \\to \\frac{1+\\sqrt{5}}{2}$" }
+        ];
+
+        let mainSim = { mode: 0, steps: mainFigList[0].steps, autoRotate: false };
+
+        function syncStepUI(val) {
+            mainSim.steps = val;
+            let sl = document.getElementById('stepSlider');
+            let lb = document.getElementById('stepValLabel');
+            if (sl) sl.value = val;
+            if (lb) lb.innerText = val;
+        }
+
+        function setMainMode(m) {
+            mainSim.mode = m;
+            syncStepUI(mainFigList[m].steps);
+            for (let i = 0; i < mainFigList.length; i++) {
+                let btn = document.getElementById('modeBtn' + i);
+                if (btn) { if (i === m) btn.classList.add('active'); else btn.classList.remove('active'); }
+            }
+            let cap = document.getElementById('main3DCaption');
+            cap.innerHTML = mainFigList[m].cap;
+            if (window.MathJax) MathJax.typesetPromise([cap]).catch(()=>{});
+        }
+
+        function updateStepSlider(val) {
+            mainSim.autoRotate = false;
+            let btn = document.getElementById('btnMainAutoRot');
+            if (btn) { btn.innerHTML = "▶️ Tự chạy $n \\to 15$"; btn.classList.remove('running'); }
+            syncStepUI(parseInt(val, 10) || 1);
+        }
+
+        function setMainStep(val) {
+            mainSim.autoRotate = false;
+            let btn = document.getElementById('btnMainAutoRot');
+            if (btn) { btn.innerHTML = "▶️ Tự chạy $n \\to 15$"; btn.classList.remove('running'); }
+            syncStepUI(val);
+        }
+
+        function toggleMainAutoRotate() {
+            mainSim.autoRotate = !mainSim.autoRotate;
+            let btn = document.getElementById('btnMainAutoRot');
+            if (mainSim.autoRotate) { btn.innerHTML = "⏸️ Đang chạy"; btn.classList.add('running'); }
+            else { btn.innerHTML = "▶️ Tự chạy $n \\to 15$"; btn.classList.remove('running'); }
+        }
+
+        function resetMainStandardView() {
+            mainSim.autoRotate = false;
+            let btn = document.getElementById('btnMainAutoRot');
+            if (btn) { btn.innerHTML = "▶️ Tự chạy $n \\to 15$"; btn.classList.remove('running'); }
+            syncStepUI(mainFigList[mainSim.mode].steps);
+        }
+
+        let miniSims = [
+            { id: 'canvasSec0', capId: 'capSec0', subIdx: 0, auto: false, steps: 8, tick: 0, options: [{fig:'hd1', cap:"HĐ1: $u_n = \\frac{(-1)^n}{n}$ dao động quanh $0$ và tiến về $0$"}, {fig:'vd1', cap:"Ví dụ 1: $u_n = \\frac{1}{n^2}$ giảm nhanh về $0$"}] },
+            { id: 'canvasSec1', capId: 'capSec1', subIdx: 0, auto: false, steps: 5, tick: 0, options: [{fig:'5.2', cap:"Hình 5.2: Chia hình vuông lặp lại theo cấp số nhân lùi vô hạn"}, {fig:'vd4', cap:"Ví dụ 4: Tổng CSN lùi vô hạn tiến tới $\\frac{2}{3}$"}] },
+            { id: 'canvasSec2', capId: 'capSec2', subIdx: 0, auto: false, steps: 7, tick: 0, options: [{fig:'5.3', cap:"Hình 5.3: Đường gấp khúc vô hạn $AA_1A_2A_3\\dots$"}, {fig:'fib', cap:"Fibonacci: Tỉ số liên tiếp tiến tới tỉ lệ vàng"}] }
+        ];
+
+        function setMiniSub(sec, optIdx) {
+            let sim = miniSims[sec]; sim.subIdx = optIdx;
+            for (let i = 0; i < sim.options.length; i++) {
+                let b = document.getElementById(`sub${sec}_${i}`);
+                if (b) { if (i === optIdx) b.classList.add('selected'); else b.classList.remove('selected'); }
+            }
+            document.getElementById(sim.capId).innerHTML = sim.options[optIdx].cap;
+            if (window.MathJax) MathJax.typesetPromise([document.getElementById(sim.capId)]).catch(()=>{});
+        }
+
+        function toggleMiniRot(idx, btnId) {
+            miniSims[idx].auto = !miniSims[idx].auto;
+            let btn = document.getElementById(btnId);
+            if (miniSims[idx].auto) { btn.classList.add('active'); btn.innerText = "⏸️ Dừng"; }
+            else { btn.classList.remove('active'); btn.innerText = "▶️ Tự chạy"; }
+        }
+        function resetMiniView(idx) { miniSims[idx].auto = false; miniSims[idx].steps = 6; }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            let mainC = document.getElementById('main3DCanvas');
+            let mainTick = 0;
+
+            function animateLoop() {
+                if (mainC) {
+                    if (mainSim.autoRotate) {
+                        mainTick++;
+                        if (mainTick % 28 === 0) {
+                            let nextN = mainSim.steps >= 15 ? 1 : mainSim.steps + 1;
+                            syncStepUI(nextN);
+                        }
+                    }
+                    let ctx = mainC.getContext('2d');
+                    renderSGKFigure15(ctx, mainFigList[mainSim.mode].fig, mainSim.steps, mainC.width, mainC.height);
+                }
+                miniSims.forEach(sim => {
+                    let c = document.getElementById(sim.id);
+                    if (c) {
+                        if (sim.auto) {
+                            sim.tick++;
+                            if (sim.tick % 32 === 0) {
+                                sim.steps = sim.steps >= 12 ? 1 : sim.steps + 1;
+                            }
+                        }
+                        let ctx = c.getContext('2d');
+                        renderSGKFigure15(ctx, sim.options[sim.subIdx].fig, sim.steps, c.width, c.height);
+                    }
+                });
+                requestAnimationFrame(animateLoop);
+            }
+            animateLoop();
+        });
+
+        // --- GIAO DIỆN UI ---
+        let currentFontSize = 14, currentIlluSize = 300, isExpanded = false;
+        function changeFontSize(d) { currentFontSize = Math.max(10, Math.min(32, currentFontSize+d)); document.documentElement.style.setProperty('--font-size', currentFontSize+'pt'); document.getElementById('font-size-display').innerText = currentFontSize+'pt'; }
+        function changeIlluSize(d) { currentIlluSize = Math.max(160, currentIlluSize+d); document.documentElement.style.setProperty('--illu-size', currentIlluSize+'px'); document.getElementById('illu-size-display').innerText = currentIlluSize+'px'; }
+        function toggleWidth() { isExpanded = !isExpanded; document.body.style.maxWidth = isExpanded ? '100%' : '1020px'; }
+        function toggleFullScreen() { (!document.fullscreenElement) ? document.documentElement.requestFullscreen() : document.exitFullscreen(); }
+
+        // --- BỘ SINH ĐỀ BÀI 15 ---
+        let questionCounter = 1;
+        function shuffle(arr) { for (let i=arr.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+        function randInt(min, max) { return Math.floor(Math.random()*(max-min+1))+min; }
+
+        function genT1_GioiHanCoBan() {
+            let bank = [
+                { q: "Giá trị của $\\lim_{n \\to +\\infty} \\dfrac{1}{n^2}$ bằng:", ans: "$0$.", w1: "$1$.", w2: "$+\\infty$.", w3: "$-\\infty$." },
+                { q: "Cho dãy số $(u_n)$ với $u_n = \\dfrac{2n+1}{n}$. Giá trị $\\lim_{n \\to +\\infty} u_n$ bằng:", ans: "$2$.", w1: "$1$.", w2: "$0$.", w3: "$+\\infty$." },
+                { q: "Với $|q| < 1$, giới hạn $\\lim_{n \\to +\\infty} q^n$ bằng:", ans: "$0$.", w1: "$1$.", w2: "$+\\infty$.", w3: "$q$." },
+                { q: "Giá trị của $\\lim_{n \\to +\\infty} \\dfrac{n^2 + n + 1}{2n^2 - 1}$ bằng:", ans: "$\\dfrac{1}{2}$.", w1: "$1$.", w2: "$0$.", w3: "$2$." }
+            ];
+            let item = bank[randInt(0, bank.length-1)];
+            let opts = shuffle([{t: item.ans, v: "true"}, {t: item.w1, v: "false"}, {t: item.w2, v: "false"}, {t: item.w3, v: "false"}]);
+            let html = `<div class="question type1-q"><div><b>Câu ${questionCounter++}:</b> ${item.q}</div><ul class="options">`;
+            ['A','B','C','D'].forEach((lbl, i) => html += `<li><label><input type="radio" name="q1_${questionCounter}" value="${opts[i].v}"> <b>${lbl}.</b> ${opts[i].t}</label></li>`);
+            return html + `</ul></div>`;
+        }
+
+        function genT1_CSNVoCuc() {
+            let bank = [
+                { q: "Tổng của cấp số nhân lùi vô hạn $S = 1 - \\dfrac{1}{2} + \\dfrac{1}{4} - \\dfrac{1}{8} + \\dots$ bằng:", ans: "$\\dfrac{2}{3}$.", w1: "$\\dfrac{1}{2}$.", w2: "$2$.", w3: "$\\dfrac{4}{3}$." },
+                { q: "Giá trị của $\\lim_{n \\to +\\infty} (n^2 - 2n)$ bằng:", ans: "$+\\infty$.", w1: "$-\\infty$.", w2: "$0$.", w3: "$1$." },
+                { q: "Số thập phân vô hạn tuần hoàn $2,222\\dots$ viết dưới dạng phân số tối giản là:", ans: "$\\dfrac{20}{9}$.", w1: "$\\dfrac{22}{9}$.", w2: "$\\dfrac{18}{9}$.", w3: "$\\dfrac{21}{10}$." }
+            ];
+            let item = bank[randInt(0, bank.length-1)];
+            let opts = shuffle([{t: item.ans, v: "true"}, {t: item.w1, v: "false"}, {t: item.w2, v: "false"}, {t: item.w3, v: "false"}]);
+            let html = `<div class="question type1-q"><div><b>Câu ${questionCounter++}:</b> ${item.q}</div><ul class="options">`;
+            ['A','B','C','D'].forEach((lbl, i) => html += `<li><label><input type="radio" name="q1_${questionCounter}" value="${opts[i].v}"> <b>${lbl}.</b> ${opts[i].t}</label></li>`);
+            return html + `</ul></div>`;
+        }
+
+        function genT2_MenhDe() {
+            let html = `<div class="question type2-q"><div><b>Câu ${questionCounter++}:</b> Xét tính đúng sai của các mệnh đề sau về giới hạn dãy số:</div>`;
+            html += `<div class="table-responsive"><table class="tf-table"><tbody>`;
+            let statements = [
+                { s: `$\\lim_{n \\to +\\infty} \\dfrac{1}{n^3} = 0$.`, v: "true" },
+                { s: `Nếu $\\lim_{n \\to +\\infty} u_n = 2$ và $\\lim_{n \\to +\\infty} v_n = 3$ thì $\\lim_{n \\to +\\infty} (u_n + v_n) = 6$.`, v: "false" },
+                { s: `Cấp số nhân có công bội $q = -\\dfrac{1}{3}$ là cấp số nhân lùi vô hạn.`, v: "true" },
+                { s: `$\\lim_{n \\to +\\infty} 2^n = 0$.`, v: "false" }
+            ];
+            ['a','b','c','d'].forEach((lbl, i) => {
+                html += `<tr data-ans="${statements[i].v}"><td><b>${lbl})</b> ${statements[i].s}</td>
+                <td style="width: 100px;"><label><input type="radio" name="q2_${questionCounter}_${i}" value="true"> Đúng</label></td>
+                <td style="width: 100px;"><label><input type="radio" name="q2_${questionCounter}_${i}" value="false"> Sai</label></td>
+                <td style="width: 140px;"><span class="feedback"></span></td></tr>`;
+            });
+            return html + `</tbody></table></div>`;
+        }
+
+        function genT3_TongCSNLuiVoHan() {
+            let u1 = randInt(2, 6);
+            let denom = randInt(3, 7);
+            let ansVal = (u1 * denom) / (denom - 1);
+            let ansStr = Number.isInteger(ansVal) ? String(ansVal) : ansVal.toFixed(2);
+            let html = `<div class="question type3-q">
+                <div><b>Câu ${questionCounter++}:</b> Tính tổng của cấp số nhân lùi vô hạn có số hạng đầu $u_1 = ${u1}$ và công bội $q = \\dfrac{1}{${denom}}$ (làm tròn đến chữ số thập phân thứ hai nếu không là số nguyên).</div>
+                <div style="margin-top: 10px; display: flex; align-items: center; gap: 10px;">
+                    <label><b>Trả lời: </b></label>
+                    <input type="text" class="short-ans-input" data-ans="${ansStr}" placeholder="Nhập số...">
+                    <span class="feedback"></span>
+                </div></div>`;
+            return html;
+        }
+
+        function generateTest() {
+            let n1 = parseInt(document.getElementById('numType1').value) || 0;
+            let n2 = parseInt(document.getElementById('numType2').value) || 0;
+            let n3 = parseInt(document.getElementById('numType3').value) || 0;
+            let testContent = document.getElementById('test-content');
+            document.getElementById('output').style.display = 'block';
+            document.getElementById('submitBtn').style.display = 'inline-block';
+            document.getElementById('score-display').innerHTML = ''; document.getElementById('advice-display').style.display = 'none';
+            questionCounter = 1; let finalHtml = "";
+            if (n1>0) {
+                finalHtml += "<h3>Phần I: Câu trắc nghiệm nhiều phương án</h3>";
+                for(let i=0; i<n1; i++) finalHtml += (i%2===0) ? genT1_GioiHanCoBan() : genT1_CSNVoCuc();
+            }
+            if (n2>0) {
+                finalHtml += "<h3 style='margin-top:25px;'>Phần II: Câu trắc nghiệm đúng/sai</h3>";
+                for(let i=0; i<n2; i++) finalHtml += genT2_MenhDe();
+            }
+            if (n3>0) {
+                finalHtml += "<h3 style='margin-top:25px;'>Phần III: Câu trắc nghiệm trả lời ngắn</h3>";
+                for(let i=0; i<n3; i++) finalHtml += genT3_TongCSNLuiVoHan();
+            }
+            testContent.innerHTML = finalHtml;
+            if (window.MathJax) MathJax.typesetPromise([testContent]).catch(()=>{});
+            document.getElementById('output').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function checkAnswers() {
+            let totalScore = 0, maxScore = 0;
+            document.querySelectorAll('.type1-q').forEach(q => {
+                maxScore++; let radios = q.querySelectorAll('input[type="radio"]'); let answered = false;
+                radios.forEach(radio => { let li = radio.closest('li'); li.classList.remove('is-correct', 'is-incorrect'); li.style.border="1px solid transparent";
+                    if (radio.checked) { answered=true; if (radio.value==="true") {li.classList.add('is-correct'); totalScore++;} else li.classList.add('is-incorrect'); }
+                    if (radio.value==="true" && answered) li.style.border = "2px solid var(--correct-border)";
+                });
+            });
+            document.querySelectorAll('.type2-q tr[data-ans]').forEach(row => {
+                maxScore++; let correctAns = row.getAttribute('data-ans'), radios = row.querySelectorAll('input[type="radio"]'), feedback = row.querySelector('.feedback');
+                row.classList.remove('is-correct', 'is-incorrect'); feedback.innerHTML = ""; let checkedVal = null;
+                radios.forEach(r => { if(r.checked) checkedVal = r.value; });
+                if (checkedVal !== null) {
+                    if (checkedVal === correctAns) { row.classList.add('is-correct'); feedback.innerHTML = "✔ ĐÚNG"; feedback.className = "feedback text-correct"; totalScore++; }
+                    else { row.classList.add('is-incorrect'); feedback.innerHTML = `✘ SAI`; feedback.className = "feedback text-incorrect"; }
+                }
+            });
+            document.querySelectorAll('.short-ans-input').forEach(input => {
+                maxScore++; let correctAns = parseFloat(input.getAttribute('data-ans')), userAns = parseFloat(input.value.trim().replace(',', '.')), feedback = input.nextElementSibling;
+                input.classList.remove('is-correct', 'is-incorrect');
+                if (!isNaN(userAns)) {
+                    if (Math.abs(userAns - correctAns) < 0.02) { input.classList.add('is-correct'); feedback.innerHTML = "✔ ĐÚNG"; feedback.className = "feedback text-correct"; totalScore++; }
+                    else { input.classList.add('is-incorrect'); feedback.innerHTML = `✘ SAI (ĐA: ${correctAns})`; feedback.className = "feedback text-incorrect"; }
+                }
+            });
+            let percent = maxScore===0 ? 0 : Math.round((totalScore/maxScore)*100);
+            let scoreDisplay = document.getElementById('score-display'); let adviceBox = document.getElementById('advice-display');
+            scoreDisplay.innerHTML = `Bạn đã đạt: ${totalScore} / ${maxScore} điểm (${percent}%)`; adviceBox.style.display = 'block';
+            if (percent < 50) { adviceBox.style.backgroundColor='#f8d7da'; adviceBox.style.color='#721c24'; adviceBox.innerHTML="Hãy ôn lại các giới hạn cơ bản, quy tắc tính giới hạn và công thức tổng cấp số nhân lùi vô hạn nhé!"; }
+            else if (percent < 80) { adviceBox.style.backgroundColor='#fff3cd'; adviceBox.style.color='#856404'; adviceBox.innerHTML="Khá tốt! Hãy chú ý thêm điều kiện $|q| < 1$ và các quy tắc giới hạn vô cực."; }
+            else { adviceBox.style.backgroundColor='#d4edda'; adviceBox.style.color='#155724'; adviceBox.innerHTML="Xuất sắc! Bạn nắm rất vững kiến thức Bài 15."; }
+            document.getElementById('score-display').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    </script>
+</body>
+</html>
